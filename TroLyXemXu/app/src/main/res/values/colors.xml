@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#EE4D2D</color>
+    <color name="brand_dark">#C73E22</color>
+    <color name="ok_green">#2E7D32</color>
+    <color name="warn_amber">#E65100</color>
+    <color name="text_muted">#757575</color>
+    <color name="card_bg">#FFF4F1</color>
+    <color name="launcher_bg">#EE4D2D</color>
+</resources>

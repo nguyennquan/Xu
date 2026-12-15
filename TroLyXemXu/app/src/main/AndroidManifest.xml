@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Hiển thị thông báo (Android 13+ phải được người dùng cho phép) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Chạy bộ đếm giờ ở nền dưới dạng foreground service -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Giữ CPU thức để đồng hồ báo đúng giờ khi tắt màn hình -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Hiện hộp thoại "bỏ qua tối ưu pin" để Android không tắt app giữa chừng -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Android 11+: cần khai báo để app thấy và mở được ứng dụng Shopee -->
+    <queries>
+        <package android:name="com.shopee.vn" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.TroLyXemXu">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Bộ đếm giờ và máy trạng thái của phiên xem -->
+        <service
+            android:name=".SessionService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started countdown timer that tracks a video watching session" />
+        </service>
+
+        <!-- Dịch vụ Trợ năng: CHỈ ĐỌC chữ trên màn hình Shopee, không bấm/vuốt hộ -->
+        <service
+            android:name=".ShopeeAccessibilityService"
+            android:exported="true"
+            android:label="@string/accessibility_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+    </application>
+</manifest>

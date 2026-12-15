@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Trợ lý Xem Xu</string>
+
+    <string name="accessibility_label">Trợ lý Xem Xu – đọc màn hình Shopee</string>
+    <string name="accessibility_description">Chỉ ĐỌC chữ hiển thị trên màn hình ứng dụng Shopee để nhận biết nhiệm vụ \"Xem 10 phút để nhận xu\". Dịch vụ này không bấm, không vuốt, không nhập liệu, không nhận thưởng thay bạn và không gửi dữ liệu ra ngoài điện thoại.</string>
+
+    <string name="btn_start">BẮT ĐẦU</string>
+    <string name="btn_pause">TẠM DỪNG</string>
+    <string name="btn_resume">TIẾP TỤC</string>
+    <string name="btn_stop">DỪNG</string>
+    <string name="btn_claimed">ĐÃ NHẬN XU</string>
+    <string name="btn_yes_task">CÓ nhiệm vụ 10 phút</string>
+    <string name="btn_no_task">KHÔNG có</string>
+
+    <string name="label_total">Tổng thời gian hoạt động</string>
+    <string name="label_completed">Nhiệm vụ đã hoàn thành</string>
+    <string name="label_videos">Video Live đã kiểm tra</string>
+
+    <string name="section_setup">Thiết lập</string>
+    <string name="btn_open_accessibility">Mở cài đặt Trợ năng</string>
+    <string name="btn_notification_perm">Cho phép thông báo</string>
+    <string name="btn_battery">Tắt tối ưu pin cho app</string>
+    <string name="switch_auto_pause">Tự TẠM DỪNG khi tắt màn hình (tự tiếp tục khi mở khóa)</string>
+    <string name="label_keywords">Từ khóa nhận diện nhiệm vụ (mỗi dòng một cụm, không phân biệt dấu/hoa thường):</string>
+    <string name="btn_save_keywords">Lưu từ khóa</string>
+    <string name="btn_reset_keywords">Mặc định</string>
+    <string name="btn_capture">Chụp chữ Shopee sau 5 giây</string>
+    <string name="btn_show_capture">Xem chữ đã chụp</string>
+    <string name="note_footer">Ứng dụng chỉ đếm giờ, đọc chữ trên màn hình Shopee và nhắc bạn. Mọi thao tác trong Shopee (chuyển video, bấm nhận xu) do bạn tự thực hiện.</string>
+</resources>
