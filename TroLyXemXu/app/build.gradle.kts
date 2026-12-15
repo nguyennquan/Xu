@@ -42,4 +42,7 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+
+    // Unit test chạy trên JVM (không cần điện thoại): ./gradlew testDebugUnitTest
+    testImplementation("junit:junit:4.13.2")
 }
