@@ -16,6 +16,8 @@ captures/
 # File ký ứng dụng – KHÔNG commit, dùng GitHub Secrets
 *.jks
 *.keystore
+*.p12
+*.pfx
 keystore.properties
 
 # Hệ điều hành
