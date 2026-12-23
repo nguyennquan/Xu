@@ -178,6 +178,13 @@ class AppFlowTest {
         }
     }
 
+    @Test fun `mo app tu thong bao dua toi dung voucher`() {
+        val id = ingest(VoucherInfo("Từ thông báo", "NOTI")).single().id
+        launch(Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_VOUCHER_ID, id))
+        waitFor("Chi tiết voucher")
+        waitFor("Chép NOTI")
+    }
+
     @Test fun `man hinh trong huong dan buoc tiep theo`() {
         launch()
         waitFor("Chưa có voucher nào")

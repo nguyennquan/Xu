@@ -92,11 +92,13 @@ fun HubRoot() {
 
     LaunchedEffect(Unit) { container.messages.collectLatest { snackbar.showSnackbar(it) } }
 
+    // App mở từ nút Chia sẻ hoặc từ thông báo: phải đợi NavHost dựng xong (route khác null) mới điều hướng được.
+    val ready = route != null
     val incoming by container.pendingImport.collectAsStateWithLifecycle()
-    LaunchedEffect(incoming) { if (incoming != null) nav.import() }
+    LaunchedEffect(incoming, ready) { if (ready && incoming != null) nav.import() }
     val voucherId by container.pendingVoucherId.collectAsStateWithLifecycle()
-    LaunchedEffect(voucherId) {
-        voucherId?.let {
+    LaunchedEffect(voucherId, ready) {
+        voucherId?.takeIf { ready }?.let {
             container.pendingVoucherId.value = null
             nav.voucher(it)
         }
