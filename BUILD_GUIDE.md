@@ -26,7 +26,7 @@ Mỗi lần chạy, workflow làm lần lượt:
 4. Upload APK.
 5. Chạy unit test và lint.
 
-Kết quả kiểm tra APK nằm ở trang Summary của lần chạy. Dấu tích xanh nghĩa là mọi bước đều đạt. Dấu X đỏ nghĩa là có bước lỗi, xem mục 4.
+Một lần chạy mất khoảng 2 đến 3 phút. Kết quả kiểm tra APK nằm ở trang Summary của lần chạy. Dấu tích xanh nghĩa là mọi bước đều đạt. Dấu X đỏ nghĩa là có bước lỗi, xem mục 4.
 
 ## 2. Build APK thủ công
 
@@ -85,9 +85,9 @@ Tìm dòng trong log giống với cột đầu tiên:
 
 | Dòng trong log | Nguyên nhân | Cách xử lý |
 | --- | --- | --- |
-| `status code 429 from server: Too Many Requests` hoặc lỗi kết nối khi tải thư viện | Kho thư viện tạm thời từ chối hoặc mạng chập chờn, không phải lỗi của project | Đợi vài phút, mở lần chạy đó, bấm **Re-run jobs** |
+| `status code 429 from server: Too Many Requests` hoặc lỗi kết nối khi tải thư viện | Kho thư viện tạm thời từ chối hoặc mạng chập chờn, không phải lỗi của project | Đợi vài phút, mở lần chạy đó, bấm **Re-run jobs** rồi **Re-run failed jobs** |
 | `e: file:///.../Model.kt:65:47 ...` | Lỗi code Kotlin, hai số cuối là dòng và cột | Sửa đúng vị trí đó rồi commit lại |
-| `Không tải được các dependency có chữ FAILED ngay phía trên` | Sai tên hoặc version của thư viện trong `app/build.gradle.kts` | Sửa khai báo thư viện. Nếu không vừa sửa gì thì bấm **Re-run jobs** |
+| `Không tải được các dependency có chữ FAILED ngay phía trên` | Sai tên hoặc version của thư viện trong `app/build.gradle.kts` | Sửa khai báo thư viện. Nếu không vừa sửa gì thì chạy lại như dòng đầu tiên |
 | `requires libraries and applications that depend on it to compile against version 36 or later` | Thư viện cần SDK mới hơn `compileSdk = 35` của project | Dùng version cũ hơn của thư viện đó. Muốn nâng `compileSdk` thì phải nâng cả Android Gradle Plugin, vì bản 8.7 chỉ hỗ trợ tới API 35 |
 | `Thiếu file TroLyXemXu/...` | File của project bị xóa, đổi tên hoặc chuyển thư mục | Khôi phục file đó |
 | `Package name là '...', mong đợi '...'` | `applicationId` đã bị đổi | Trả lại `vn.trolyxem.app`. Nếu đổi có chủ ý, sửa `PACKAGE_NAME` trong workflow cho khớp |
