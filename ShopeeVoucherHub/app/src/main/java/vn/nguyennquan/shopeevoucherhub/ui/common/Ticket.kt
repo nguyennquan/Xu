@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -84,7 +85,7 @@ fun Ticket(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     stub: @Composable () -> Unit,
-    body: @Composable () -> Unit,
+    body: @Composable BoxScope.() -> Unit,
 ) {
     val line = MaterialTheme.colorScheme.outlineVariant
     Row(
@@ -161,24 +162,25 @@ fun VoucherCard(
     val voucher = item.voucher
     val info = voucher.info
     Ticket(toneOf(info), modifier, onClick, stub = { VoucherStub(info) }) {
-        Column(Modifier.padding(start = 14.dp, top = 10.dp, bottom = 12.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Text(
-                    info.title, Modifier.weight(1f).padding(top = 4.dp),
-                    style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-                FavoriteButton(item.wallet != null, onFavorite)
-            }
-            Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    listOfNotNull(info.code?.let { "Mã $it" }, info.minOrder?.let { if (it == 0L) "Đơn từ 0đ" else "Đơn từ ${formatShort(it)}" } ?: "Chưa rõ đơn tối thiểu")
-                        .joinToString(", "),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                StatusLine(voucher, now)
-                ProvenanceLine(voucher)
-                footer?.invoke()
-            }
+        // Nút yêu thích nằm đè ở góc để vùng chạm 48dp không đẩy các dòng chữ xuống.
+        Box(Modifier.align(Alignment.TopEnd)) { FavoriteButton(item.wallet != null, onFavorite) }
+        Column(
+            Modifier.padding(start = 14.dp, end = 12.dp, top = 14.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                info.title, Modifier.padding(end = 36.dp),
+                style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                listOfNotNull(info.code?.let { "Mã $it" }, info.minOrder?.let { if (it == 0L) "Đơn từ 0đ" else "Đơn từ ${formatShort(it)}" } ?: "Chưa rõ đơn tối thiểu")
+                    .joinToString(", "),
+                Modifier.padding(end = 36.dp),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            StatusLine(voucher, now)
+            ProvenanceLine(voucher)
+            footer?.invoke()
         }
     }
 }

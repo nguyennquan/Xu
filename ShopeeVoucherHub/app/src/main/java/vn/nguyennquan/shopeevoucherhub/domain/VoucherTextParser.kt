@@ -166,7 +166,17 @@ object VoucherTextParser {
 
     private fun titleOf(body: String, code: String?): String {
         val line = body.lines().map { it.trim().trim('-', '•', '*', '|', ' ') }.firstOrNull { it.length >= 4 && it != code }
-        return (line ?: "Voucher $code").replace(Regex("\\s+"), " ").take(120)
+        return withoutCodeAndExpiry(line ?: "Voucher $code", code).replace(Regex("\\s+"), " ").take(120)
+    }
+
+    /** Mã và hạn dùng đã có ô riêng nên bỏ khỏi cuối tên; giữ nguyên nếu phần còn lại quá ngắn để hiểu. */
+    private fun withoutCodeAndExpiry(line: String, code: String?): String {
+        val labels = listOfNotNull(
+            code?.let { "(?:(?:nhap|dung|voi)\\s+)?(?:ma|code)(?:\\s+voucher)?\\s*:?\\s*" + Regex.escape(fold(it)) },
+            "(?:hsd|(?:het )?han(?: (?:su )?dung)?)\\s*:?\\s*\\d",
+        )
+        val cut = Regex("[\\s.,;:(-]+(?:${labels.joinToString("|")})").find(fold(line)) ?: return line
+        return line.take(cut.range.first).trim().takeIf { it.length >= 8 } ?: line
     }
 
     private fun findPeriod(folded: String, today: LocalDate, warnings: MutableList<String>): Pair<Long?, Long?> {

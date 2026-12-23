@@ -29,6 +29,12 @@ class TextParserTest {
         assertNull(info.startAt)
     }
 
+    @Test fun `ten khong lap lai ma va han dung`() {
+        assertEquals("Giảm 15% tối đa 100K cho đơn từ 500K", one("Giảm 15% tối đa 100K cho đơn từ 500K. Nhập mã SALE1212. HSD: 23:59 12/12/2026").title)
+        assertEquals("Freeship đơn từ 99K", one("Freeship đơn từ 99K hạn 31/12/2026").title)
+        assertEquals("Mã SALE1212 giảm 50K", one("Mã SALE1212 giảm 50K").title)
+    }
+
     @Test fun `giam tien truc tiep`() {
         val info = one("Voucher giảm 50k đơn tối thiểu 299k mã: HELLO50")
         assertEquals(DiscountType.FIXED, info.discountType)

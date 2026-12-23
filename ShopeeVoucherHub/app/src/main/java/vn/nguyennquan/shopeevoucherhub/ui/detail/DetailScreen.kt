@@ -177,7 +177,7 @@ private fun Buttons(item: VoucherItem, onCopy: (String) -> Unit, onOpen: () -> U
         item.voucher.info.code?.let { code ->
             OutlinedButton({ onCopy(code) }, Modifier.weight(1f)) {
                 Icon(painterResource(R.drawable.ic_copy), null, Modifier.padding(end = 8.dp).size(18.dp))
-                Text("Chép $code", maxLines = 1)
+                Text("Sao chép mã", maxLines = 1)
             }
         }
         Button(onOpen, Modifier.weight(1f)) {
@@ -197,6 +197,7 @@ private fun Facts(item: VoucherItem) {
     val info = voucher.info
     val missing = "Nguồn không cung cấp"
     val rows = buildList {
+        add("Mã voucher" to (info.code ?: "Không có mã"))
         add("Loại" to "${info.category.label}, ${info.discountType.label.lowercase()}")
         if (info.discountType == DiscountType.PERCENT) add("Tỷ lệ giảm" to (info.discountPercent?.let(::formatPercent) ?: missing))
         info.discountAmount?.let { add((if (info.discountType == DiscountType.COIN_CASHBACK) "Số Xu hoàn" else "Số tiền giảm") to formatMoney(it).let { m -> if (info.discountType == DiscountType.COIN_CASHBACK) m.dropLast(1) + " Xu" else m }) }

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -133,6 +134,7 @@ class AppFlowTest {
         shot("calculator")
         compose.onNodeWithText("Giảm lớn").performClick()
         waitFor("Chi tiết voucher")
+        compose.waitUntil(20_000) { compose.onAllNodesWithContentDescription("Xóa").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Xóa").performClick()
         compose.onNodeWithText("Xóa voucher?").assertIsDisplayed()
         compose.onNodeWithText("Xóa").performClick()
@@ -182,7 +184,8 @@ class AppFlowTest {
         val id = ingest(VoucherInfo("Từ thông báo", "NOTI")).single().id
         launch(Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_VOUCHER_ID, id))
         waitFor("Chi tiết voucher")
-        waitFor("Chép NOTI")
+        waitFor("NOTI")
+        compose.onNodeWithText("Sao chép mã").assertIsDisplayed()
     }
 
     @Test fun `man hinh trong huong dan buoc tiep theo`() {
