@@ -171,7 +171,7 @@ class RepositoryTest {
         assertEquals(2, sources.sync().added.size)
         assertTrue(repo.allItems().all { it.voucher.verification == Verification.NONE })
         feed("""{"complete":true,"vouchers":[{"id":"1","title":"Một","discountAmount":15000}]}""")
-        assertEquals(1, sources.sync().updated)
+        assertEquals("một voucher đổi giá, một voucher bị gỡ", 2, sources.sync().updated)
         val byId = repo.allItems().associateBy { it.voucher.info.externalId }
         assertEquals(15_000L, byId["1"]?.voucher?.info?.discountAmount)
         assertEquals(true, byId["2"]?.voucher?.info?.unavailable)

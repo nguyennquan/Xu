@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -41,6 +42,7 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.maxHeapSize = "2g"
+                it.testLogging.exceptionFormat = TestExceptionFormat.FULL
                 // -Pshots=<thư mục> để lưu ảnh các màn hình khi chạy AppFlowTest.
                 it.systemProperty("shots", providers.gradleProperty("shots").getOrElse(""))
             }
