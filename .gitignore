@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+build/
+.kotlin/
+
+# Android SDK path của từng máy (Android Studio tự tạo)
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# File ký ứng dụng – KHÔNG commit, dùng GitHub Secrets
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+
+# Hệ điều hành
+.DS_Store
+Thumbs.db
