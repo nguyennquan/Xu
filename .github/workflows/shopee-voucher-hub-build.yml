@@ -1,0 +1,299 @@
+# Build APK cho ứng dụng Shopee Voucher Hub (project Android độc lập nằm trong thư mục ShopeeVoucherHub/).
+# Workflow này tách rời hoàn toàn với android-build.yml của Trợ lý Xem Xu.
+# Hướng dẫn: ShopeeVoucherHub/BUILD_GUIDE.md
+name: Shopee Voucher Hub Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ShopeeVoucherHub/**
+      - .github/workflows/shopee-voucher-hub-build.yml
+      - .github/scripts/*voucherhub*
+  pull_request:
+    branches: [main]
+    paths:
+      - ShopeeVoucherHub/**
+      - .github/workflows/shopee-voucher-hub-build.yml
+      - .github/scripts/*voucherhub*
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: Loại APK cần build (Debug luôn được build)
+        type: choice
+        required: true
+        default: debug
+        options:
+          - debug
+          - debug-and-release
+
+# GITHUB_TOKEN chỉ được đọc source code. Upload artifact không cần thêm quyền.
+permissions:
+  contents: read
+
+concurrency:
+  group: voucher-hub-build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  # Bản SDK Build Tools mặc định của Android Gradle Plugin 8.13.
+  BUILD_TOOLS_VERSION: 35.0.0
+  DIST_DIR: ${{ github.workspace }}/voucherhub-dist
+  LOG_DIR: ${{ github.workspace }}/voucherhub-logs
+
+jobs:
+  build:
+    name: Build Voucher Hub APK
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        # Khai báo "bash" để bật pipefail: "./gradlew ... | tee" vẫn báo lỗi khi Gradle lỗi.
+        shell: bash
+        working-directory: ShopeeVoucherHub
+
+    steps:
+      # Action được ghim theo commit SHA để nội dung không thể bị thay đổi sau lưng.
+      - name: Checkout source code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Cài JDK 17
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Thiết lập Android SDK theo compileSdk của project
+        run: |
+          mkdir -p "$LOG_DIR"
+          compile_sdk=$(sed -nE 's/^[[:space:]]*compileSdk[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' app/build.gradle.kts)
+          [ -n "$compile_sdk" ] || { echo "::error::Không đọc được compileSdk trong app/build.gradle.kts."; exit 1; }
+          missing=()
+          for package in "build-tools;$BUILD_TOOLS_VERSION" "platforms;android-$compile_sdk"; do
+            if [ -d "$ANDROID_HOME/${package//;//}" ]; then
+              echo "Có sẵn trên runner: $package"
+            else
+              missing+=("$package")
+            fi
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "Cài thêm: ${missing[*]}"
+            sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+            (yes || true) | "$sdkmanager" --licenses > /dev/null
+            "$sdkmanager" "${missing[@]}"
+          fi
+
+      # Đối chiếu checksum của gradle-wrapper.jar và cache Gradle cùng dependencies.
+      - name: Thiết lập Gradle (validate wrapper, cache)
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          validate-wrappers: true
+          cache-provider: basic
+
+      - name: Build Debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace 2>&1 | tee "$LOG_DIR/assembleDebug.log"
+
+      - name: Kiểm tra Debug APK và tạo checksum
+        run: |
+          mapfile -t apks < <(find app/build/outputs/apk/debug -type f -name '*.apk')
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::Cần đúng 1 file APK trong app/build/outputs/apk/debug, tìm thấy ${#apks[@]}."
+            exit 1
+          fi
+          mkdir -p "$DIST_DIR/debug"
+          cp "${apks[0]}" "$DIST_DIR/debug/ShopeeVoucherHub-debug.apk"
+          bash "$GITHUB_WORKSPACE/.github/scripts/verify-voucherhub-apk.sh" \
+            "$DIST_DIR/debug/ShopeeVoucherHub-debug.apk" debug app/build.gradle.kts
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ShopeeVoucherHub-Android-APK
+          path: voucherhub-dist/debug/
+          if-no-files-found: error
+          retention-days: 30
+
+      # Đặt sau bước upload: test hoặc lint lỗi thì run báo đỏ nhưng vẫn tải được Debug APK để kiểm tra.
+      - name: Chạy unit test
+        run: ./gradlew :app:testDebugUnitTest --stacktrace 2>&1 | tee "$LOG_DIR/test.log"
+
+      - name: Tóm tắt kết quả test
+        if: always()
+        run: |
+          python3 - app/build/test-results/testDebugUnitTest <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, sys, xml.etree.ElementTree as ET
+          suites = [ET.parse(path).getroot() for path in glob.glob(sys.argv[1] + "/*.xml")]
+          total = {key: sum(int(suite.get(key, 0)) for suite in suites) for key in ("tests", "failures", "errors", "skipped")}
+          print(f"**Unit test:** {total['tests']} test, {total['failures'] + total['errors']} lỗi, {total['skipped']} bỏ qua")
+          PY
+
+      - name: Chạy Android lint
+        run: ./gradlew :app:lintDebug --stacktrace 2>&1 | tee "$LOG_DIR/lint.log"
+
+      # ----- Release APK: chỉ khi chạy thủ công với build_type = debug-and-release -----
+      # Dùng bộ secrets VOUCHERHUB_* riêng, không dùng secrets ANDROID_* của Trợ lý Xem Xu.
+
+      - name: Kiểm tra GitHub Secrets dùng để ký Release
+        id: signing
+        if: inputs.build_type == 'debug-and-release'
+        env:
+          HAS_KEYSTORE: ${{ secrets.VOUCHERHUB_KEYSTORE_BASE64 != '' }}
+          HAS_KEYSTORE_PASSWORD: ${{ secrets.VOUCHERHUB_KEYSTORE_PASSWORD != '' }}
+          HAS_KEY_ALIAS: ${{ secrets.VOUCHERHUB_KEY_ALIAS != '' }}
+        run: |
+          missing=()
+          [ "$HAS_KEYSTORE" = true ] || missing+=(VOUCHERHUB_KEYSTORE_BASE64)
+          [ "$HAS_KEYSTORE_PASSWORD" = true ] || missing+=(VOUCHERHUB_KEYSTORE_PASSWORD)
+          [ "$HAS_KEY_ALIAS" = true ] || missing+=(VOUCHERHUB_KEY_ALIAS)
+          if [ "${#missing[@]}" -eq 0 ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            message="Không build Release APK vì chưa cấu hình GitHub Secrets: ${missing[*]}. Debug APK vẫn dùng được. Cách cấu hình: ShopeeVoucherHub/BUILD_GUIDE.md."
+            echo "::warning title=Bỏ qua Release APK::$message"
+            echo "**Bỏ qua Release APK.** $message" >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Release APK (chưa ký)
+        if: steps.signing.outputs.ready == 'true'
+        run: ./gradlew :app:assembleRelease --stacktrace 2>&1 | tee "$LOG_DIR/assembleRelease.log"
+
+      # Ký bên ngoài Gradle để secret chỉ xuất hiện trong đúng bước này, plugin và thư viện không đọc được.
+      - name: Ký Release APK
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.VOUCHERHUB_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.VOUCHERHUB_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.VOUCHERHUB_KEY_ALIAS }}
+          # Keystore PKCS12 (mặc định của keytool) dùng chung một mật khẩu cho store và key.
+          KEY_PASSWORD: ${{ secrets.VOUCHERHUB_KEY_PASSWORD || secrets.VOUCHERHUB_KEYSTORE_PASSWORD }}
+        run: |
+          mapfile -t apks < <(find app/build/outputs/apk/release -type f -name '*.apk')
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "::error::Cần đúng 1 file APK trong app/build/outputs/apk/release, tìm thấy ${#apks[@]}."
+            exit 1
+          fi
+
+          work_dir=$(mktemp -d "$RUNNER_TEMP/voucherhub-signing.XXXXXX")
+          trap 'rm -rf "$work_dir"' EXIT
+          if ! base64 --decode <<< "$KEYSTORE_BASE64" > "$work_dir/release.keystore"; then
+            echo "::error::VOUCHERHUB_KEYSTORE_BASE64 không phải chuỗi base64 hợp lệ."
+            exit 1
+          fi
+
+          build_tools="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION"
+          mkdir -p "$DIST_DIR/release"
+          "$build_tools/zipalign" -f -P 16 4 "${apks[0]}" "$work_dir/aligned.apk"
+          "$build_tools/apksigner" sign \
+            --ks "$work_dir/release.keystore" \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" \
+            --key-pass env:KEY_PASSWORD \
+            --v4-signing-enabled false \
+            --out "$DIST_DIR/release/ShopeeVoucherHub-release.apk" \
+            "$work_dir/aligned.apk"
+
+      - name: Kiểm tra Release APK và tạo checksum
+        if: steps.signing.outputs.ready == 'true'
+        run: |
+          bash "$GITHUB_WORKSPACE/.github/scripts/verify-voucherhub-apk.sh" \
+            "$DIST_DIR/release/ShopeeVoucherHub-release.apk" release app/build.gradle.kts
+
+      - name: Upload Release APK
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ShopeeVoucherHub-Android-Release-APK
+          path: voucherhub-dist/release/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build log khi có lỗi
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ShopeeVoucherHub-build-logs
+          path: |
+            voucherhub-logs/
+            ShopeeVoucherHub/build/reports/
+            ShopeeVoucherHub/app/build/reports/
+            ShopeeVoucherHub/app/build/test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+  side-by-side:
+    name: Cài song song với Trợ lý Xem Xu
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    # Thêm quyền đọc Actions để tải lại đúng artifact mà job trên vừa tạo.
+    permissions:
+      contents: read
+      actions: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      SYSTEM_IMAGE: system-images;android-36;google_apis;x86_64
+      RESULT_DIR: ${{ github.workspace }}/voucherhub-device
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Tải Debug APK vừa build và đối chiếu SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RESULT_DIR"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name ShopeeVoucherHub-Android-APK --dir "$RUNNER_TEMP/hub"
+          cd "$RUNNER_TEMP/hub"
+          sha256sum --check ShopeeVoucherHub-debug.apk.sha256
+
+      - name: Cài JDK 17
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Chỉ build để thử nghiệm trên runner tạm thời, không sửa và không phát hành gì cho Trợ lý Xem Xu.
+      - name: Build APK Trợ lý Xem Xu để thử nghiệm
+        working-directory: TroLyXemXu
+        run: |
+          bash ./gradlew :app:assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/*.apk "$RUNNER_TEMP/xu.apk"
+
+      - name: Khởi động emulator
+        run: |
+          # Cho phép runner dùng KVM; không có KVM thì emulator chạy quá chậm.
+          sudo chmod 666 /dev/kvm
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (yes || true) | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" emulator platform-tools "$SYSTEM_IMAGE" > /dev/null
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name hub --package "$SYSTEM_IMAGE" --device pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd hub -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 4096 > "$RESULT_DIR/emulator.log" 2>&1 &
+          adb="$ANDROID_HOME/platform-tools/adb"
+          timeout 300 "$adb" wait-for-device
+          timeout 420 bash -c "until [ \"\$('$adb' shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')\" = 1 ]; do sleep 3; done"
+          "$adb" shell settings put global window_animation_scale 0
+          "$adb" shell input keyevent 82
+          sleep 15
+
+      - name: Cài và chạy cả hai ứng dụng
+        run: |
+          bash .github/scripts/test-voucherhub-side-by-side.sh \
+            "$RUNNER_TEMP/xu.apk" "$RUNNER_TEMP/hub/ShopeeVoucherHub-debug.apk" "$RESULT_DIR"
+
+      - name: Upload ảnh chụp màn hình và log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ShopeeVoucherHub-side-by-side
+          path: voucherhub-device/
+          if-no-files-found: warn
+          retention-days: 14

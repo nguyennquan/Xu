@@ -1,0 +1,4 @@
+title,code,category,discountType,discountPercent,discountAmount,maxDiscount,minOrder,startAt,endAt,shop,industry,link,conditions
+DATA DEMO - Giảm 15% toàn sàn,DEMO15,PLATFORM,PERCENT,15,,100000,500000,2027-01-01 00:00,2027-01-01 23:59,,,https://shopee.vn/,"Dòng mẫu, hãy thay bằng voucher thật"
+DATA DEMO - Giảm 50K ngành hàng Mẹ và Bé,DEMO50K,INDUSTRY,FIXED,,50000,,299000,01/01/2027 00:00,03/01/2027 23:59,,Mẹ và Bé,,
+DATA DEMO - Freeship Xtra,DEMOSHIP,FREESHIP_XTRA,FREESHIP,,,25000,0,,2027-01-31,,,,

@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "complete": false,
+  "vouchers": [
+    {
+      "id": "demo-1",
+      "title": "DATA DEMO - Giảm 15% toàn sàn",
+      "code": "DEMO15",
+      "category": "PLATFORM",
+      "discountType": "PERCENT",
+      "discountPercent": 15,
+      "maxDiscount": 100000,
+      "minOrder": 500000,
+      "startAt": "2027-01-01T00:00:00+07:00",
+      "endAt": "2027-01-01T23:59:00+07:00",
+      "conditions": "Dòng mẫu, hãy thay bằng voucher thật",
+      "link": "https://shopee.vn/"
+    },
+    {
+      "id": "demo-2",
+      "title": "DATA DEMO - Hoàn 10% Xu",
+      "code": "DEMOXU",
+      "category": "BANK",
+      "discountType": "COIN_CASHBACK",
+      "discountPercent": 10,
+      "maxDiscount": 20000,
+      "minOrder": 0,
+      "endAt": "2027-01-31"
+    }
+  ]
+}
